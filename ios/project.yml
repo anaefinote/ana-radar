@@ -121,9 +121,9 @@ targets:
             UTTypeConformsTo: [public.plain-text]
             UTTypeTagSpecification:
               public.filename-extension: [sha256]
-  # ANA : FOCUS — App Store build. SAME binary as ORBIT (zero code change); its own bundle id + name so it
+  # ANA : A Notification Assistant — App Store build (STATIA coin set; zero source change); its own bundle id so it
   # lists in the App Store. Built from the focus-appstore branch; never added to main's frozen builds.
-  FOCUS:
+  STORE:
     type: application
     platform: iOS
     sources:
@@ -132,16 +132,16 @@ targets:
         type: folder
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ana.novvera.focus
+        PRODUCT_BUNDLE_IDENTIFIER: ana.novvera.anotificationassistant
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) STATIA"   # STATIA coin set: stablecoins + Litecoin + Bitcoin (+ Ethereum via lessons)
-        PRODUCT_NAME: FOCUS
+        PRODUCT_NAME: STORE
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
     info:
-      path: Info-FOCUS.plist
+      path: Info-STORE.plist
       properties:
-        CFBundleDisplayName: "ANA : FOCUS"
+        CFBundleDisplayName: "ANA"
         NSFaceIDUsageDescription: Face ID opens sub-watch, the wallets you keep off Watch's front face.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

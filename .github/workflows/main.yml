@@ -67,20 +67,20 @@ jobs:
           name: ANA-STATIA-iPhone
           path: STATIA.ipa
 
-      - name: Build ANA FOCUS (unsigned) - App Store binary, same as ORBIT
+      - name: Build ANA STORE (unsigned) - App Store binary, same as ORBIT
         run: |
           cd ios
-          xcodebuild -project ANA.xcodeproj -target FOCUS -configuration Release -sdk iphoneos \
+          xcodebuild -project ANA.xcodeproj -target STORE -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 
-      - name: Pack FOCUS.ipa
+      - name: Pack STORE.ipa
         run: |
           cd ios/build/Release-iphoneos
           rm -rf PayloadF && mkdir -p PayloadF/Payload
-          cp -R FOCUS.app PayloadF/Payload/
-          cd PayloadF && zip -qry "$GITHUB_WORKSPACE/FOCUS.ipa" Payload
+          cp -R STORE.app PayloadF/Payload/
+          cd PayloadF && zip -qry "$GITHUB_WORKSPACE/STORE.ipa" Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ANA-FOCUS-iPhone
-          path: FOCUS.ipa
+          name: ANA-STORE-iPhone
+          path: STORE.ipa
