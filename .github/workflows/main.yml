@@ -66,3 +66,21 @@ jobs:
         with:
           name: ANA-STATIA-iPhone
           path: STATIA.ipa
+
+      - name: Build ANA FOCUS (unsigned) - App Store binary, same as ORBIT
+        run: |
+          cd ios
+          xcodebuild -project ANA.xcodeproj -target FOCUS -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Pack FOCUS.ipa
+        run: |
+          cd ios/build/Release-iphoneos
+          rm -rf PayloadF && mkdir -p PayloadF/Payload
+          cp -R FOCUS.app PayloadF/Payload/
+          cd PayloadF && zip -qry "$GITHUB_WORKSPACE/FOCUS.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ANA-FOCUS-iPhone
+          path: FOCUS.ipa
