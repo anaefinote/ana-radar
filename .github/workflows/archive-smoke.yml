@@ -1,0 +1,28 @@
+# De-risk check: proves the STORE scheme ARCHIVES (unsigned) — no Apple account needed.
+# If this is green, the only new thing at 10pm is signing + upload. Safe to delete after.
+name: STORE archive smoke (unsigned)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  smoke:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the sketch into the app
+        run: bash ios/sync_web.sh
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Archive STORE scheme (unsigned)
+        run: |
+          cd ios
+          xcodebuild -project ANA.xcodeproj -scheme STORE -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/smoke.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+      - name: Confirm the .app is in the archive
+        run: ls -la "$RUNNER_TEMP/smoke.xcarchive/Products/Applications/"

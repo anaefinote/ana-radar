@@ -176,3 +176,12 @@ targets:
             UTTypeConformsTo: [public.plain-text]
             UTTypeTagSpecification:
               public.filename-extension: [sha256]
+
+# Scheme so the App Store target can be ARCHIVED (xcodebuild -scheme STORE archive).
+schemes:
+  STORE:
+    build:
+      targets:
+        STORE: all
+    archive:
+      config: Release

@@ -1,0 +1,67 @@
+# Uploads ANA : A Notification Assistant (STORE target) to App Store Connect — no Mac needed.
+# DISPATCH-ONLY and dormant until these repo secrets exist (add them once the Apple account is live):
+#   ASC_KEY_ID      — App Store Connect API key id (e.g. 2X9ABC3DEF)
+#   ASC_ISSUER_ID   — the Issuer ID (a UUID) shown above the keys list
+#   ASC_KEY_P8      — the full contents of the AuthKey_XXXX.p8 file (paste the text)
+#   ASC_TEAM_ID     — the 10-char Apple Developer Team ID (Membership page)
+# The API key must have the "App Manager" (or Admin) role so cloud signing can provision automatically.
+name: Upload ANA to App Store
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  upload:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put the sketch into the app
+        run: bash ios/sync_web.sh
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Write the App Store Connect API key
+        run: |
+          mkdir -p ~/private_keys
+          printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+
+      - name: Archive (cloud-signed for the App Store)
+        run: |
+          cd ios
+          xcodebuild -project ANA.xcodeproj -scheme STORE -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ANA.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$ASC_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
+
+      - name: Export and upload to App Store Connect
+        run: |
+          cd ios
+          sed "s/TEAMID_PLACEHOLDER/${ASC_TEAM_ID}/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/ANA.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
