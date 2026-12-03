@@ -7,24 +7,45 @@
 # The API key must have the "App Manager" (or Admin) role so cloud signing can provision automatically.
 name: Upload ANA to App Store
 
+# Runs on a push to focus-appstore (workflow_dispatch only works from the default branch, and we keep
+# main frozen). The gate step below makes the job a no-op until the four ASC_* secrets exist, so prep
+# pushes stay green instead of throwing red X's. Once the secrets are in (10pm), the next push signs + uploads.
 on:
+  push:
+    branches: [ focus-appstore ]
   workflow_dispatch: {}
 
 jobs:
   upload:
     runs-on: macos-15-intel
     steps:
+      - name: Gate — only run the upload once the Apple secrets are set
+        id: gate
+        run: |
+          if [ -n "${{ secrets.ASC_KEY_ID }}" ] && [ -n "${{ secrets.ASC_ISSUER_ID }}" ] \
+             && [ -n "${{ secrets.ASC_KEY_P8 }}" ] && [ -n "${{ secrets.ASC_TEAM_ID }}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Apple secrets present — proceeding with signed upload."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Apple secrets not set yet — skipping upload (this is expected before 10pm)."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Put the sketch into the app
+        if: steps.gate.outputs.ready == 'true'
         run: bash ios/sync_web.sh
 
       - name: Make the Xcode project
+        if: steps.gate.outputs.ready == 'true'
         run: |
           brew install xcodegen
           cd ios && xcodegen generate
 
       - name: Write the App Store Connect API key
+        if: steps.gate.outputs.ready == 'true'
         run: |
           mkdir -p ~/private_keys
           printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
@@ -33,6 +54,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
 
       - name: Archive (cloud-signed for the App Store)
+        if: steps.gate.outputs.ready == 'true'
         run: |
           cd ios
           xcodebuild -project ANA.xcodeproj -scheme STORE -configuration Release \
@@ -50,6 +72,7 @@ jobs:
           ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
 
       - name: Export and upload to App Store Connect
+        if: steps.gate.outputs.ready == 'true'
         run: |
           cd ios
           sed "s/TEAMID_PLACEHOLDER/${ASC_TEAM_ID}/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
