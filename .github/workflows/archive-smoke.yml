@@ -3,6 +3,8 @@
 name: STORE archive smoke (unsigned)
 
 on:
+  push:
+    branches: [ focus-appstore ]
   workflow_dispatch: {}
 
 jobs:
